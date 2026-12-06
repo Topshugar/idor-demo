@@ -4,7 +4,7 @@ A simple, static pentesting helper for authorized labs and CTFs.
 
 No server. No data leaves your browser. All analysis runs locally in JavaScript.
 
-Live demo: `https://YOUR-USERNAME.github.io/idor-demo/`
+Live demo: `https://Topshugar.github.io/idor-demo/`
 
 ## What it does
 
