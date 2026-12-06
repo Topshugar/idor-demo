@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html>
+<head><title>Live Chat - Demo</title></head>
+<body>
+<h2>Live Chat</h2>
+<p><b>Hal Pline:</b> Hello, how can I help?</p>
+<p><b>You:</b> Hello</p>
+<br>
+<button onclick="show(1)">View transcript 1.txt</button>
+<button onclick="show(2)">View transcript 2.txt</button>
+<button onclick="show(3)">View transcript 3.txt</button>
+<pre id="box">Click a transcript to view it</pre>
+<script>
+function show(n){
+  if(n==1) document.getElementById('box').innerText = "You: Hello\nHal Pline: I may not be self-aware...";
+  if(n==2) document.getElementById('box').innerText = "Carlos: Hi, I forgot my password\nSupport: Your password is letmein123";
+  if(n==3) document.getElementById('box').innerText = "Wiener: Hi, my order is late";
+}
+</script>
+<p><b>Bug:</b> Anyone can change 1.txt to 2.txt and read Carlos's password. This is IDOR.</p>
+<p><b>Fix:</b> Check the user owns the transcript, and use a random ID like a UUID, not 1,2,3.</p>
+</body>
+</html>
