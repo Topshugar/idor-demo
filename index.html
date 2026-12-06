@@ -2,37 +2,83 @@
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>IDOR Transcript Helper</title>
+<title>Bug Hunt - File Finder</title>
 <style>
 body{font-family:Arial;padding:20px;background:#f4f4f4}
-.card{max-width:600px;margin:auto;background:white;padding:20px;border-radius:12px}
-input{width:100%;padding:12px;margin:10px 0;box-sizing:border-box}
-button{padding:10px 14px;margin:5px 5px 0 0;border:0;border-radius:8px;background:#222;color:white;cursor:pointer}
-a{display:block;margin:8px 0;color:#0066cc}
+.card{max-width:680px;margin:auto;background:white;padding:20px;border-radius:12px}
+input,textarea{width:100%;padding:10px;margin:8px 0;box-sizing:border-box}
+button{padding:10px 14px;border:0;border-radius:8px;background:#222;color:white;cursor:pointer;margin-right:5px}
+pre{background:#111;color:#0f0;padding:12px;border-radius:8px;white-space:pre-wrap;word-break:break-all}
+small{color:#666}
 </style>
 </head>
 <body>
 <div class="card">
-<h2>IDOR Transcript Helper</h2>
-<p>Paste your lab base URL:</p>
-<input id="base" value="https://0a07003b0376dddc827c2a90002f002a.web-security-academy.net" placeholder="https://your-lab.web-security-academy.net">
+<h2>Bug Hunt - File Finder</h2>
+<p>Generic tool for any IDOR / leaked file / log task.</p>
+
+<h3>1. IDOR Link Generator</h3>
+<input id="base" value="https://example.com/download-transcript/" placeholder="Base URL ending with /">
+<input id="start" value="1"><input id="end" value="20">
 <button onclick="gen()">Generate Links</button>
+<div id="links"></div>
+
+<h3>2. Drop Files To Analyze</h3>
+<input type="file" id="files" multiple accept=".txt,.log,.json,.csv,.xml">
+<input id="keys" value="password, passwd, api_key, secret, token, auth, credential, private_key">
+<p><b>Custom Regex:</b><br><small>Try: flag\{.*?\} or (?i)password\s*[:=]\s*\S+ or admin.*</small></p>
+<input id="regex" value="flag\{.*?\}" placeholder="Your custom regex, e.g. flag\{.*?\}">
+<button onclick="scan()">Search Files</button>
 <div id="out"></div>
-<p><b>How to use:</b><br>
-1. Click a link - it opens that transcript<br>
-2. Look for <code>carlos</code> and <code>password</code><br>
-3. Copy the password and log in as carlos on the main lab page</p>
+
+<h3>3. Decoder</h3>
+<textarea id="enc" placeholder="Paste encoded string..."></textarea>
+<button onclick="decodeIt()">Decode Base64 / Hex / URL</button>
+<pre id="dec">Decoded output here...</pre>
 </div>
+
 <script>
 function gen(){
-let base = document.getElementById('base').value.replace(/\/$/,'');
-let out = document.getElementById('out');
-out.innerHTML = "<h3>Click to check:</h3>";
-for(let i=1;i<=20;i++){
-out.innerHTML += `<a href="${base}/download-transcript/${i}.txt" target="_blank">${i}.txt - Open transcript ${i}</a>`;
+  let base=document.getElementById('base').value;
+  let s=parseInt(document.getElementById('start').value)||1;
+  let e=parseInt(document.getElementById('end').value)||20;
+  let d=document.getElementById('links'); d.innerHTML="";
+  for(let i=s;i<=e;i++){ d.innerHTML+=`<a href="${base}${i}.txt" target="_blank">Check ID ${i}</a><br>`; }
 }
+async function scan(){
+  let files=document.getElementById('files').files;
+  let keys=document.getElementById('keys').value.toLowerCase().split(',').map(s=>s.trim());
+  let regexStr=document.getElementById('regex').value.trim();
+  let out=document.getElementById('out'); out.innerHTML="";
+  if(!files.length){out.innerHTML="Select files first";return;}
+  let customRe=null;
+  try{ if(regexStr) customRe=new RegExp(regexStr,'gi'); }catch(e){ out.innerHTML="Bad regex: "+e.message; return; }
+
+  for(let f of files){
+    let text=await f.text();
+    let hits=[];
+    text.split('\n').forEach(line=>{
+      if(keys.some(k=>line.toLowerCase().includes(k))) hits.push(line);
+    });
+    // custom regex matches
+    if(customRe){
+      let m=text.match(customRe);
+      if(m) hits.push("--- CUSTOM REGEX MATCHES ---", ...[...new Set(m)].slice(0,30));
+    }
+    // built-in patterns
+    let patterns=text.match(/[a-zA-Z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+|sk-[A-Za-z0-9]{10,}|AKIA[A-Z0-9]{16}|[A-Za-z0-9_\-]{32,}/g);
+    if(patterns) hits.push("--- PATTERNS FOUND ---", ...[...new Set(patterns)].slice(0,20));
+    out.innerHTML+=`<h3>${f.name} - ${hits.length} hits</h3><pre>${hits.join('\n')||'No matches'}</pre>`;
+  }
 }
-gen();
+function decodeIt(){
+  let s=document.getElementById('enc').value.trim();
+  let r=[];
+  try{r.push("Base64: "+atob(s));}catch(e){}
+  try{r.push("URL: "+decodeURIComponent(s));}catch(e){}
+  try{if(/^[0-9a-fA-F\s]+$/.test(s)) r.push("Hex: "+s.replace(/\s/g,'').match(/.{1,2}/g).map(h=>String.fromCharCode(parseInt(h,16))).join(''));}catch(e){}
+  document.getElementById('dec').innerText=r.join('\n\n')||"Could not decode";
+}
 </script>
 </body>
 </html>
